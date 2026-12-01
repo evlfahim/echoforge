@@ -23,6 +23,7 @@ export interface GameState {
   deaths: number
   autoEcho: boolean
   lastPulseAt: number
+  revealedZones: number[] // zone ids revealed by pulses
 }
 
 export function createGame(seed: string | number): GameState {
@@ -46,6 +47,7 @@ export function createGame(seed: string | number): GameState {
     deaths: 0,
     autoEcho: false,
     lastPulseAt: -999,
+    revealedZones: [],
   }
 }
 
@@ -70,20 +72,54 @@ export function tick(state: GameState, dt: number): void {
     state.sentry.hp = state.sentry.maxHp
     state.sentryPos = { x: 0.5, y: 0.5 }
     state.sentry.energy = state.sentry.maxEnergy
+    state.revealedZones = []
   }
 }
 
-export function pulse(state: GameState): { heat: number; pressure: number; revealed: number } {
+export interface PulseReading {
+  id: number
+  type: 'heat' | 'pressure'
+  intensity: number
+  distance: number
+}
+
+export interface PulseResult {
+  heat: number
+  pressure: number
+  revealed: number // zones newly revealed by this pulse
+  zones: PulseReading[] // readings for zones within pulse radius
+  radius: number
+  cost: number
+}
+
+export function pulseRadius(state: GameState): number {
+  return 0.22 + state.sentry.pulsePower * 0.06
+}
+
+export function pulse(state: GameState): PulseResult {
   const cost = 12
-  if (state.sentry.energy < cost) return { heat: 0, pressure: 0, revealed: 0 }
+  if (state.sentry.energy < cost) return { heat: 0, pressure: 0, revealed: 0, zones: [], radius: 0, cost: 0 }
   state.sentry.energy -= cost
   state.pulsesFired += 1
   state.lastPulseAt = state.time
+  const radius = pulseRadius(state)
   const { heat, pressure } = hazardsAtSentry(state)
-  const revealed = state.cavern.zones.length
+  const zones: PulseReading[] = []
+  let newly = 0
+  for (const z of state.cavern.zones) {
+    const dx = z.x - state.sentryPos.x, dy = z.y - state.sentryPos.y
+    const d = Math.sqrt(dx * dx + dy * dy)
+    if (d <= radius + z.radius) {
+      zones.push({ id: z.id, type: z.type, intensity: z.intensity, distance: d })
+      if (!state.revealedZones.includes(z.id)) {
+        state.revealedZones.push(z.id)
+        newly += 1
+      }
+    }
+  }
   // small coin trickle per pulse
   state.echoCoins += 1 * state.sentry.pulsePower
-  return { heat, pressure, revealed }
+  return { heat, pressure, revealed: newly, zones, radius, cost }
 }
 
 export function autoEchoTick(state: GameState): boolean {
@@ -108,5 +144,6 @@ export function serialize(state: GameState): string {
 export function deserialize(json: string): GameState {
   const s = JSON.parse(json) as GameState
   if (!s || typeof s !== 'object' || !s.sentry || !s.cavern) throw new Error('Invalid save')
+  if (!Array.isArray(s.revealedZones)) s.revealedZones = []
   return s
 }

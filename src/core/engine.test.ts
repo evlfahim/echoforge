@@ -83,3 +83,33 @@ describe('engine', () => {
     expect(s.depth).toBeGreaterThan(1)
   })
 })
+
+describe('pulse mechanic', () => {
+  it('reveals zones within radius and tracks revealedZones', () => {
+    const s = createGame('test')
+    const r = pulse(s)
+    expect(r.zones.length).toBeGreaterThan(0)
+    expect(r.revealed).toBeGreaterThan(0)
+    expect(s.revealedZones.length).toBe(r.revealed)
+    const r2 = pulse(s)
+    expect(r2.revealed).toBe(0) // already revealed
+    expect(r2.zones.length).toBeGreaterThan(0)
+  })
+  it('pulse radius scales with pulsePower', () => {
+    const s = createGame('test')
+    const r1 = pulse(s)
+    s.sentry.pulsePower = 5
+    const r2 = pulse(s)
+    expect(r2.radius).toBeGreaterThan(r1.radius)
+  })
+  it('revealedZones resets on death/respawn', () => {
+    const s = createGame('test')
+    pulse(s)
+    expect(s.revealedZones.length).toBeGreaterThan(0)
+    s.sentry.hp = 0.01
+    const z = s.cavern.zones[0]
+    s.sentryPos = { x: z.x, y: z.y }
+    tick(s, 10)
+    expect(s.revealedZones).toEqual([])
+  })
+})
