@@ -19,3 +19,4 @@
 - 2026-12-01 14:31 Step 16 done: Step 16 done: upgrade panel now re-renders only when its signature changes (levels, costs, affordability) instead of every frame; renderUpgrades() extracted. 46/46 tests pass, tsc and vite build clean.
 - 2026-12-01 14:31 Reviewer: 8/10. A well-scoped, fully-checked plan with a clean pure-core/thin-shell architecture and a genuinely differentiating mechanic (sound-as-visibility), though without running the code or seeing test coverage it can't be verified as complete.
 - 2026-12-01 14:32 Demo: the app didn't start for screenshots.
+- 2026-12-01 14:32 Writer: Rewrote README.md (one-line pitch, comparison table vs named alternatives, features, install/run, tests, plugin-conversion section, save data) and added CHANGELOG.md with 0.1.0. docs/screenshots/ exists but is empty, so no image references were added. No code changed.

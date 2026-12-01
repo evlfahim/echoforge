@@ -1,18 +1,44 @@
 # EchoForge
 
-Browser idle/survival game: every echo you send into a dark cavern reveals hidden heat and pressure. Sound is the mechanic — pulses reveal zones, hazards damage the sentry, and idle progression keeps you earning while away.
+A browser idle/survival game where every echo you send into a dark cavern reveals hidden heat and pressure — sound is the mechanic, not a passive loot timer.
 
-## Run
+## Why EchoForge?
 
-- `npm install`
-- `npm run dev` — dev server (Vite)
-- `npm run build` — production build (`dist/`)
-- `npm run preview` — preview the production build
+Most idle games are a single stat ticking up. EchoForge makes the world itself the feedback loop: your pulses reveal invisible thermal and pressure pockets as sonar rings, hazards damage the sentry, and idle progression keeps you earning while you're away.
 
-## Test
+| | EchoForge | Generic idle games (e.g. vue-idle-game, progress-knight) | Broader idle/dungeon games (e.g. IdleFantasy, Idle-Champions) |
+|---|---|---|---|
+| Core mechanic | Sound-as-visibility: pulses reveal heat/pressure zones | Single-stat progress bar | Skill/dungeon loops |
+| Spatial/sensory twist | Sonar rings, waveform, cavern layout | None | Minimal |
+| Survival tension | Heat/pressure drain HP; armor mitigates | None | Some |
+| Active + idle | Both: pulse/move actively, earn offline | Mostly idle | Mostly idle |
 
-- `npm test` — run the Vitest suite (core engine, cavern generation, save/load)
-- `npm run test:watch` — watch mode
+## Features
+
+- **Echo pulse mechanic** — emit a pulse that reveals heat/pressure zones as colored sonar rings; pulses cost energy and have a cooldown
+- **Hidden heat & pressure fields** — invisible thermal/pressure pockets damage or heal the sentry
+- **Sentry survival loop** — auto-defend, HP, death/respawn, armor mitigation
+- **Idle progression** — offline earnings and loot (capped at 8h), collected on return
+- **Gear/upgrades** — echo frequency, pulse power, armor; escalating costs
+- **Procedural caverns** — seeded layouts with escalating hazards
+- **Auto-echo mode** and offline progress with localStorage save/load plus JSON export/import
+- **Sound-reactive UI** — pulses, pings, and warnings rendered as animated rings and waveforms (Web Audio, mute toggle)
+
+## Install & run
+
+```sh
+npm install
+npm run dev      # dev server (Vite)
+npm run build    # production build (dist/)
+npm run preview  # preview the production build
+```
+
+## Tests
+
+```sh
+npm test           # Vitest suite (core engine, cavern generation, save/load)
+npm run test:watch # watch mode
+```
 
 ## How it plays
 
