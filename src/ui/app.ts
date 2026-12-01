@@ -33,6 +33,7 @@ export class EchoForgeUI {
   private deathsEl!: HTMLSpanElement
   private statusEl!: HTMLDivElement
   private upgradeList!: HTMLDivElement
+  private upgradeSig = ''
   private autoBtn!: HTMLButtonElement
   private pulseBtn!: HTMLButtonElement
   private muteBtn!: HTMLButtonElement
@@ -278,7 +279,20 @@ export class EchoForgeUI {
     this.statusEl.textContent = status
     this.statusEl.className = `ef-status ${cls}`
 
-    // upgrades
+    // upgrades (rebuild only on state change)
+    const sig = UPGRADES.map(d => {
+      const lvl = s.upgrades[d.id] ?? 0
+      const cost = upgradeCost(s, d.id)
+      return `${d.id}:${lvl}:${cost}:${s.echoCoins >= cost ? 1 : 0}`
+    }).join('|')
+    if (sig !== this.upgradeSig) {
+      this.upgradeSig = sig
+      this.renderUpgrades()
+    }
+  }
+
+  private renderUpgrades() {
+    const s = this.state
     this.upgradeList.innerHTML = ''
     for (const def of UPGRADES) {
       const level = s.upgrades[def.id] ?? 0
