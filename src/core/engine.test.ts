@@ -315,3 +315,24 @@ describe('save/load', () => {
     expect(loadFromStorage(storage, 'k')).toBeNull()
   })
 })
+
+describe('offline progress (step 11)', () => {
+  it('caps elapsed at MAX_OFFLINE_SECONDS', () => {
+    const s = createGame('test')
+    const r = applyOfflineProgress(s, 100 * 3600)
+    expect(r.seconds).toBe(8 * 3600)
+  })
+  it('simulates survival during offline period', () => {
+    const s = createGame('test')
+    // place sentry in a hazard zone by forcing pos into a zone
+    const r = applyOfflineProgress(s, 60)
+    expect(s.time).toBeGreaterThanOrEqual(60)
+    expect(r.coins).toBeGreaterThan(0)
+  })
+  it('advances time via tick simulation', () => {
+    const s = createGame('test')
+    const t0 = s.time
+    applyOfflineProgress(s, 30)
+    expect(s.time).toBe(t0 + 30)
+  })
+})

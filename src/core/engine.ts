@@ -203,14 +203,20 @@ export function offlineCoinRate(state: GameState): number {
   return 0.5 * (1 + (state.depth - 1) * 0.25)
 }
 
+export const MAX_OFFLINE_SECONDS = 8 * 3600 // cap offline simulation at 8 hours
+
 export function applyOfflineProgress(state: GameState, elapsed: number): OfflineSummary {
   if (elapsed <= 0) return { seconds: 0, coins: 0, loot: 0 }
-  const coins = Math.floor(elapsed * offlineCoinRate(state))
-  const loot = Math.floor(elapsed / 60)
+  const capped = Math.min(elapsed, MAX_OFFLINE_SECONDS)
+  // Simulate survival (hazard damage, regen, deaths/respawns) in 1s steps
+  const steps = Math.ceil(capped)
+  const step = capped / steps
+  for (let i = 0; i < steps; i++) tick(state, step)
+  const coins = Math.floor(capped * offlineCoinRate(state))
+  const loot = Math.floor(capped / 60)
   state.echoCoins += coins
   state.loot += loot
-  state.time += elapsed
-  return { seconds: elapsed, coins, loot }
+  return { seconds: capped, coins, loot }
 }
 
 export type UpgradeId = 'echoFrequency' | 'pulsePower' | 'armor'

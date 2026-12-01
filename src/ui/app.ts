@@ -49,7 +49,8 @@ export class EchoForgeUI {
         const elapsed = Math.max(0, (Date.now() - loaded.savedAt) / 1000)
         if (elapsed > 5) {
           const summary = applyOfflineProgress(this.state, elapsed)
-          this.showToast(`Welcome back! +${summary.coins} coins, +${summary.loot} loot (${Math.floor(elapsed)}s away)`)
+          const capped = summary.seconds < elapsed
+          this.showToast(`Welcome back! +${summary.coins} coins, +${summary.loot} loot (${Math.floor(summary.seconds)}s away${capped ? ', capped' : ''})`)
         }
       }
     } else {
