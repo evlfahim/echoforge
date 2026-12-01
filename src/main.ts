@@ -1,6 +1,8 @@
 import './style.css'
+import { EchoForgeUI } from './ui/app'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (app) {
-  app.innerHTML = '<h1>EchoForge</h1><p>Sound into visibility.</p>'
+  const ui = new EchoForgeUI(app)
+  window.addEventListener('beforeunload', () => ui.destroy())
 }

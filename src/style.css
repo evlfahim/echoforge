@@ -1,4 +1,55 @@
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; background: #0b0f1a; color: #e8ecf4; }
-#app { max-width: 960px; margin: 0 auto; padding: 2rem; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #070a12; color: #e8ecf4; }
+#app { max-width: 1200px; margin: 0 auto; padding: 1.25rem; }
+
+.ef-shell { display: flex; flex-direction: column; gap: 1rem; }
+.ef-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.ef-header h1 { font-size: 1.6rem; margin: 0; letter-spacing: 0.05em; background: linear-gradient(90deg,#8ce6ff,#ffd166); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ef-stats { display: flex; gap: 0.9rem; font-size: 0.8rem; color: #9aa6c0; flex-wrap: wrap; }
+.ef-stats b { color: #fff; margin-left: 0.25rem; }
+
+.ef-main { display: grid; grid-template-columns: 1fr 320px; gap: 1rem; }
+@media (max-width: 900px) { .ef-main { grid-template-columns: 1fr; } }
+
+.ef-canvas-wrap { position: relative; aspect-ratio: 1 / 1; max-height: 70vh; background: #0b0f1a; border: 1px solid #1e2740; border-radius: 12px; overflow: hidden; }
+#ef-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+
+.ef-toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%) translateY(-8px); background: rgba(20,28,48,0.92); border: 1px solid #2a3a5e; color: #cfe3ff; padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 0.8rem; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+.ef-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.ef-panel { display: flex; flex-direction: column; gap: 0.75rem; background: #0d1322; border: 1px solid #1e2740; border-radius: 12px; padding: 0.9rem; }
+.ef-bars { display: flex; flex-direction: column; gap: 0.5rem; }
+.ef-bar-row { display: grid; grid-template-columns: 28px 1fr 64px; align-items: center; gap: 0.5rem; font-size: 0.72rem; color: #9aa6c0; }
+.ef-bar { height: 14px; background: #141b2e; border-radius: 7px; overflow: hidden; border: 1px solid #1e2740; }
+.ef-bar > div { height: 100%; transition: width 0.15s linear; }
+.ef-bar.hp > div { background: linear-gradient(90deg,#ff5d5d,#ffb35d); }
+.ef-bar.energy > div { background: linear-gradient(90deg,#3ec6ff,#8ce6ff); }
+.ef-bar-row span { font-variant-numeric: tabular-nums; text-align: right; }
+
+.ef-status { text-align: center; padding: 0.5rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; border: 1px solid transparent; }
+.ef-status.safe { background: rgba(60,220,140,0.12); color: #7dffb0; border-color: rgba(60,220,140,0.3); }
+.ef-status.heat { background: rgba(255,110,60,0.14); color: #ffb08a; border-color: rgba(255,110,60,0.35); }
+.ef-status.pressure { background: rgba(90,170,255,0.14); color: #a8d4ff; border-color: rgba(90,170,255,0.35); }
+.ef-status.danger { background: rgba(255,80,80,0.16); color: #ffb0b0; border-color: rgba(255,80,80,0.4); }
+
+.ef-controls { display: flex; gap: 0.5rem; }
+.ef-btn { background: #1a2340; color: #e8ecf4; border: 1px solid #2a3a5e; border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.85rem; cursor: pointer; transition: background 0.15s, transform 0.05s; }
+.ef-btn:hover:not(:disabled) { background: #243055; }
+.ef-btn:active:not(:disabled) { transform: scale(0.97); }
+.ef-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ef-btn.primary { background: linear-gradient(135deg,#1f6f8b,#2a9d8f); border-color: #3aa0c0; font-weight: 700; flex: 1; }
+.ef-btn.small { padding: 0.35rem 0.55rem; font-size: 0.75rem; }
+.ef-btn.active { background: #2a4a2a; border-color: #4a8a4a; }
+.ef-btn.danger { background: #3a1a1a; border-color: #6a2a2a; }
+
+.ef-hint { font-size: 0.72rem; color: #6b7690; text-align: center; }
+
+.ef-upgrades h2 { font-size: 0.85rem; margin: 0 0 0.4rem; color: #9aa6c0; text-transform: uppercase; letter-spacing: 0.08em; }
+.ef-upgrade { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-bottom: 1px solid #141b2e; }
+.ef-upgrade:last-child { border-bottom: none; }
+.ef-upgrade-name { font-size: 0.82rem; font-weight: 600; }
+.ef-lvl { font-size: 0.68rem; color: #8ce6ff; font-weight: 400; margin-left: 0.3rem; }
+.ef-upgrade-desc { font-size: 0.68rem; color: #6b7690; }
+
+.ef-io { display: flex; gap: 0.4rem; flex-wrap: wrap; }
