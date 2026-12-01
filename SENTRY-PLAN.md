@@ -41,6 +41,6 @@ Core logic (EchoForgeEngine: state, tick, pulse, upgrades, save/load) is a frame
 - [x] 11. Add offline progress calculation on load (elapsed time -> coins/loot)
 - [x] 12. Write README: how to run, how to test, how to turn the core into a plugin
 - [x] 13. Enforce echoFrequency cooldown on manual pulses (Space/button), not just auto-echo
-- [ ] 14. Unify the save key: make app.ts use SAVE_KEY from save.ts (or vice versa) so UI and core helpers share one key
+- [x] 14. Unify the save key: make app.ts use SAVE_KEY from save.ts (or vice versa) so UI and core helpers share one key
 - [ ] 15. Strengthen deserialize() validation (sentry stats, cavern.zones, sentryPos, version) with safe fallbacks for malformed saves
 - [ ] 16. Stop rebuilding the upgrade panel every frame in updateHud(); render only on state change

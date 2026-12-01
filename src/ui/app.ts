@@ -4,11 +4,9 @@ import {
   setAutoEcho, applyOfflineProgress, createGame, hazardsAtSentry,
   type UpgradeId,
 } from '../core/engine'
-import { exportSave, importSave, saveToStorage, loadFromStorage } from '../core/save'
+import { exportSave, importSave, saveToStorage, loadFromStorage, SAVE_KEY } from '../core/save'
 import { CavernRenderer } from './renderer'
 import { AudioDriver } from './audio'
-
-const SAVE_KEY = 'echoforge-save'
 
 export class EchoForgeUI {
   private state: GameState
@@ -41,6 +39,12 @@ export class EchoForgeUI {
 
   constructor(root: HTMLElement, seed: string | number = 'echoforge') {
     this.root = root
+    // One-time migration from the legacy key
+    const LEGACY_KEY = 'echoforge-save'
+    if (!localStorage.getItem(SAVE_KEY) && localStorage.getItem(LEGACY_KEY)) {
+      const legacy = loadFromStorage(localStorage, LEGACY_KEY)
+      if (legacy) { saveToStorage(localStorage, legacy.state, SAVE_KEY, legacy.savedAt ?? Date.now()); localStorage.removeItem(LEGACY_KEY) }
+    }
     const loaded = loadFromStorage(localStorage, SAVE_KEY)
     if (loaded) {
       this.state = loaded.state
