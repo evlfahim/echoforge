@@ -118,6 +118,7 @@ export interface PulseResult {
   zones: PulseReading[] // readings for zones within pulse radius
   radius: number
   cost: number
+  reason: 'ok' | 'cooldown' | 'energy'
 }
 
 export function pulseRadius(state: GameState): number {
@@ -125,8 +126,12 @@ export function pulseRadius(state: GameState): number {
 }
 
 export function pulse(state: GameState): PulseResult {
+  const cooldown = 1 / state.sentry.echoFrequency
+  if (state.time - state.lastPulseAt < cooldown) {
+    return { heat: 0, pressure: 0, revealed: 0, zones: [], radius: 0, cost: 0, reason: 'cooldown' }
+  }
   const cost = 12
-  if (state.sentry.energy < cost) return { heat: 0, pressure: 0, revealed: 0, zones: [], radius: 0, cost: 0 }
+  if (state.sentry.energy < cost) return { heat: 0, pressure: 0, revealed: 0, zones: [], radius: 0, cost: 0, reason: 'energy' }
   state.sentry.energy -= cost
   state.pulsesFired += 1
   state.lastPulseAt = state.time
@@ -149,7 +154,7 @@ export function pulse(state: GameState): PulseResult {
   state.echoCoins += 1 * state.sentry.pulsePower
   // loot drop every 12th pulse (deterministic)
   if (state.pulsesFired % 12 === 0) state.loot += 1
-  return { heat, pressure, revealed: newly, zones, radius, cost }
+  return { heat, pressure, revealed: newly, zones, radius, cost, reason: 'ok' }
 }
 
 export function autoEchoTick(state: GameState): boolean {

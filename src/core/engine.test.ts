@@ -91,6 +91,7 @@ describe('pulse mechanic', () => {
     expect(r.zones.length).toBeGreaterThan(0)
     expect(r.revealed).toBeGreaterThan(0)
     expect(s.revealedZones.length).toBe(r.revealed)
+    s.time += 2
     const r2 = pulse(s)
     expect(r2.revealed).toBe(0) // already revealed
     expect(r2.zones.length).toBeGreaterThan(0)
@@ -98,6 +99,7 @@ describe('pulse mechanic', () => {
   it('pulse radius scales with pulsePower', () => {
     const s = createGame('test')
     const r1 = pulse(s)
+    s.time += 2
     s.sentry.pulsePower = 5
     const r2 = pulse(s)
     expect(r2.radius).toBeGreaterThan(r1.radius)
@@ -334,5 +336,20 @@ describe('offline progress (step 11)', () => {
     const t0 = s.time
     applyOfflineProgress(s, 30)
     expect(s.time).toBe(t0 + 30)
+  })
+})
+
+describe('manual pulse cooldown', () => {
+  it('blocks pulses within echoFrequency cooldown', () => {
+    const s = createGame('test')
+    const r1 = pulse(s)
+    expect(r1.reason).toBe('ok')
+    const r2 = pulse(s)
+    expect(r2.reason).toBe('cooldown')
+    expect(r2.cost).toBe(0)
+    expect(s.pulsesFired).toBe(1)
+    s.time += 1 / s.sentry.echoFrequency + 0.01
+    const r3 = pulse(s)
+    expect(r3.reason).toBe('ok')
   })
 })

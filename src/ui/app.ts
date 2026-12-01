@@ -197,10 +197,12 @@ export class EchoForgeUI {
 
   private doPulse() {
     const result = pulse(this.state)
-    if (result.cost > 0) {
+    if (result.reason === 'ok') {
       this.audio.pulse(this.state.sentry.pulsePower)
       this.renderer.addPulse(this.state.sentryPos.x, this.state.sentryPos.y, result.radius)
       if (result.revealed > 0) this.showToast(`Revealed ${result.revealed} zone${result.revealed > 1 ? 's' : ''}!`)
+    } else if (result.reason === 'cooldown') {
+      this.showToast('Echo cooling down…')
     } else {
       this.showToast('Not enough energy')
     }
