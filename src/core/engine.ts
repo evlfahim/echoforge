@@ -180,6 +180,7 @@ export function deserialize(json: string): GameState {
   if (s.lastDamageSource !== 'heat' && s.lastDamageSource !== 'pressure' && s.lastDamageSource !== 'none') s.lastDamageSource = 'none'
   if (typeof s.totalDamage !== 'number') s.totalDamage = 0
   if (typeof s.respawns !== 'number') s.respawns = s.deaths
+  if (typeof s.cavern.hazardLevel !== 'number') s.cavern.hazardLevel = Math.min(1, 0.15 + s.depth * 0.09)
   if (!s.upgrades || typeof s.upgrades !== 'object') s.upgrades = { echoFrequency: 0, pulsePower: 0, armor: 0 }
   for (const id of ['echoFrequency','pulsePower','armor'] as UpgradeId[]) {
     if (typeof s.upgrades[id] !== 'number') s.upgrades[id] = 0

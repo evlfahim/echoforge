@@ -243,3 +243,31 @@ describe('upgrades', () => {
     expect(d.sentry.armor).toBe(1)
   })
 })
+
+describe('cavern generation (step 7)', () => {
+  it('escalates zones and intensity with depth', () => {
+    const c1 = generateCavern('s', 1), c5 = generateCavern('s', 5)
+    expect(c5.zones.length).toBeGreaterThan(c1.zones.length)
+    expect(c5.hazardLevel).toBeGreaterThan(c1.hazardLevel)
+    const avg = (c: typeof c1) => c.zones.reduce((a, z) => a + z.intensity, 0) / c.zones.length
+    expect(avg(c5)).toBeGreaterThan(avg(c1))
+  })
+  it('guarantees both heat and pressure zones', () => {
+    for (let d = 1; d <= 10; d++) {
+      const c = generateCavern('seed', d)
+      expect(c.zones.some(z => z.type === 'heat')).toBe(true)
+      expect(c.zones.some(z => z.type === 'pressure')).toBe(true)
+    }
+  })
+  it('summary and nearestZone and safeSpot work', async () => {
+    const { cavernSummary, nearestZone, safeSpot, isSafeZone } = await import('./cavern')
+    const c = generateCavern('s', 3)
+    const s = cavernSummary(c)
+    expect(s.zoneCount).toBe(c.zones.length)
+    expect(s.heatZones + s.pressureZones).toBe(c.zones.length)
+    const nz = nearestZone(c, 0.5, 0.5)
+    expect(nz).not.toBeNull()
+    const spot = safeSpot(c)
+    expect(isSafeZone(c, spot.x, spot.y)).toBe(true)
+  })
+})
