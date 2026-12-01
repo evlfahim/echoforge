@@ -1,0 +1,85 @@
+import { describe, it, expect } from 'vitest'
+import { createGame, tick, pulse, autoEchoTick, moveSentry, serialize, deserialize } from './engine'
+import { generateCavern, hazardAt } from './cavern'
+import { makeRng, hashSeed } from './rng'
+
+describe('rng', () => {
+  it('is deterministic', () => {
+    const a = makeRng('seed'), b = makeRng('seed')
+    for (let i = 0; i < 10; i++) expect(a()).toBe(b())
+  })
+  it('differs across seeds', () => {
+    expect(hashSeed('a')).not.toBe(hashSeed('b'))
+  })
+})
+
+describe('cavern', () => {
+  it('generates deterministic zones', () => {
+    const c1 = generateCavern('s', 1), c2 = generateCavern('s', 1)
+    expect(c1.zones).toEqual(c2.zones)
+    expect(c1.zones.length).toBeGreaterThan(0)
+  })
+  it('hazardAt returns heat/pressure', () => {
+    const c = generateCavern('s', 1)
+    const z = c.zones[0]
+    const h = hazardAt(c, z.x, z.y)
+    expect(h.heat + h.pressure).toBeGreaterThan(0)
+  })
+})
+
+describe('engine', () => {
+  it('creates a game', () => {
+    const s = createGame('test')
+    expect(s.sentry.hp).toBe(100)
+    expect(s.cavern.zones.length).toBeGreaterThan(0)
+  })
+  it('tick drains energy-regen and applies damage', () => {
+    const s = createGame('test')
+    const hp0 = s.sentry.hp
+    tick(s, 1)
+    expect(s.time).toBe(1)
+    expect(s.sentry.energy).toBeGreaterThan(0)
+    expect(s.sentry.hp).toBeLessThanOrEqual(hp0)
+  })
+  it('pulse costs energy and returns readings', () => {
+    const s = createGame('test')
+    const e0 = s.sentry.energy
+    const r = pulse(s)
+    expect(s.sentry.energy).toBe(e0 - 12)
+    expect(r.revealed).toBeGreaterThan(0)
+  })
+  it('pulse fails when energy low', () => {
+    const s = createGame('test')
+    s.sentry.energy = 0
+    const r = pulse(s)
+    expect(r.revealed).toBe(0)
+  })
+  it('auto-echo fires when enabled', () => {
+    const s = createGame('test')
+    s.autoEcho = true
+    const fired = autoEchoTick(s)
+    expect(fired).toBe(true)
+  })
+  it('moveSentry clamps', () => {
+    const s = createGame('test')
+    moveSentry(s, 2, -1)
+    expect(s.sentryPos).toEqual({ x: 1, y: 0 })
+  })
+  it('serialize/deserialize roundtrip', () => {
+    const s = createGame('test')
+    tick(s, 1)
+    const s2 = deserialize(serialize(s))
+    expect(s2.time).toBe(s.time)
+    expect(s2.cavern.zones).toEqual(s.cavern.zones)
+  })
+  it('death triggers respawn and depth increment', () => {
+    const s = createGame('test')
+    s.sentry.hp = 0.01
+    // force hazard damage by placing sentry in a zone
+    const z = s.cavern.zones[0]
+    s.sentryPos = { x: z.x, y: z.y }
+    tick(s, 10)
+    expect(s.deaths).toBeGreaterThanOrEqual(1)
+    expect(s.depth).toBeGreaterThan(1)
+  })
+})

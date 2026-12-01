@@ -29,7 +29,7 @@ Core logic (EchoForgeEngine: state, tick, pulse, upgrades, save/load) is a frame
 
 ## Steps
 - [x] 1. Scaffold Vite + TypeScript project with Vitest; add npm scripts for dev, build, test
-- [ ] 2. Implement core engine module: cavern state, heat/pressure fields, sentry stats, seeded RNG
+- [x] 2. Implement core engine module: cavern state, heat/pressure fields, sentry stats, seeded RNG
 - [ ] 3. Add echo pulse mechanic: pulse reveals zones, costs energy, returns heat/pressure readings
 - [ ] 4. Add survival loop: tick-based damage from heat/pressure, sentry HP, death/respawn
 - [ ] 5. Add idle progression: offline earnings, echo-coins, loot drops, auto-echo mode
