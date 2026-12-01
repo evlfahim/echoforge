@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createGame, tick, pulse, autoEchoTick, moveSentry, serialize, deserialize, setAutoEcho, applyOfflineProgress } from './engine'
+import { createGame, tick, pulse, autoEchoTick, moveSentry, serialize, deserialize, setAutoEcho, applyOfflineProgress, buyUpgrade, upgradeCost, pulseRadius } from './engine'
 import { generateCavern, hazardAt } from './cavern'
 import { makeRng, hashSeed } from './rng'
 
@@ -198,5 +198,48 @@ describe('idle progression', () => {
     const c0 = s.echoCoins
     pulse(s)
     expect(s.echoCoins).toBeGreaterThan(c0)
+  })
+})
+
+describe('upgrades', () => {
+  it('buys echo frequency and increases frequency', () => {
+    const s = createGame('t')
+    s.echoCoins = 100
+    expect(buyUpgrade(s, 'echoFrequency')).toBe(true)
+    expect(s.sentry.echoFrequency).toBeCloseTo(1.25)
+    expect(s.upgrades.echoFrequency).toBe(1)
+    expect(s.echoCoins).toBe(75)
+  })
+  it('escalates cost and respects max level', () => {
+    const s = createGame('t')
+    s.echoCoins = 10000000
+    const c1 = upgradeCost(s, 'armor')
+    buyUpgrade(s, 'armor')
+    const c2 = upgradeCost(s, 'armor')
+    expect(c2).toBeGreaterThan(c1)
+    for (let i = 0; i < 20; i++) buyUpgrade(s, 'armor')
+    expect(upgradeCost(s, 'armor')).toBe(Infinity)
+    expect(buyUpgrade(s, 'armor')).toBe(false)
+  })
+  it('rejects purchase when insufficient coins', () => {
+    const s = createGame('t')
+    s.echoCoins = 1
+    expect(buyUpgrade(s, 'pulsePower')).toBe(false)
+    expect(s.upgrades.pulsePower).toBe(0)
+  })
+  it('pulsePower increases pulse radius', () => {
+    const s = createGame('t')
+    s.echoCoins = 100
+    const r1 = pulseRadius(s)
+    buyUpgrade(s, 'pulsePower')
+    expect(pulseRadius(s)).toBeGreaterThan(r1)
+  })
+  it('serialize/deserialize preserves upgrades', () => {
+    const s = createGame('t')
+    s.echoCoins = 100
+    buyUpgrade(s, 'armor')
+    const d = deserialize(serialize(s))
+    expect(d.upgrades.armor).toBe(1)
+    expect(d.sentry.armor).toBe(1)
   })
 })

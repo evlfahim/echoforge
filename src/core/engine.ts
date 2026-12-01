@@ -29,6 +29,7 @@ export interface GameState {
   lastDamageSource: 'heat' | 'pressure' | 'none'
   totalDamage: number
   respawns: number
+  upgrades: Record<UpgradeId, number>
 }
 
 export function createGame(seed: string | number): GameState {
@@ -58,6 +59,7 @@ export function createGame(seed: string | number): GameState {
     lastDamageSource: 'none',
     totalDamage: 0,
     respawns: 0,
+    upgrades: { echoFrequency: 0, pulsePower: 0, armor: 0 },
   }
 }
 
@@ -178,6 +180,10 @@ export function deserialize(json: string): GameState {
   if (s.lastDamageSource !== 'heat' && s.lastDamageSource !== 'pressure' && s.lastDamageSource !== 'none') s.lastDamageSource = 'none'
   if (typeof s.totalDamage !== 'number') s.totalDamage = 0
   if (typeof s.respawns !== 'number') s.respawns = s.deaths
+  if (!s.upgrades || typeof s.upgrades !== 'object') s.upgrades = { echoFrequency: 0, pulsePower: 0, armor: 0 }
+  for (const id of ['echoFrequency','pulsePower','armor'] as UpgradeId[]) {
+    if (typeof s.upgrades[id] !== 'number') s.upgrades[id] = 0
+  }
   return s
 }
 
@@ -204,4 +210,45 @@ export function applyOfflineProgress(state: GameState, elapsed: number): Offline
   state.loot += loot
   state.time += elapsed
   return { seconds: elapsed, coins, loot }
+}
+
+export type UpgradeId = 'echoFrequency' | 'pulsePower' | 'armor'
+
+export interface UpgradeDef {
+  id: UpgradeId
+  name: string
+  description: string
+  baseCost: number
+  costGrowth: number
+  maxLevel: number
+  perLevel: number
+}
+
+export const UPGRADES: UpgradeDef[] = [
+  { id: 'echoFrequency', name: 'Echo Frequency', description: 'Pulse cooldown faster', baseCost: 25, costGrowth: 1.6, maxLevel: 20, perLevel: 0.25 },
+  { id: 'pulsePower', name: 'Pulse Power', description: 'Bigger pulse radius & more coins', baseCost: 30, costGrowth: 1.6, maxLevel: 20, perLevel: 1 },
+  { id: 'armor', name: 'Armor', description: 'Reduce hazard damage', baseCost: 40, costGrowth: 1.7, maxLevel: 20, perLevel: 1 },
+]
+
+export function upgradeCost(state: GameState, id: UpgradeId): number {
+  const def = UPGRADES.find(u => u.id === id)!
+  const level = state.upgrades?.[id] ?? 0
+  if (level >= def.maxLevel) return Infinity
+  return Math.floor(def.baseCost * Math.pow(def.costGrowth, level))
+}
+
+export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
+  const def = UPGRADES.find(u => u.id === id)
+  if (!def) return false
+  if (!state.upgrades) state.upgrades = { echoFrequency: 0, pulsePower: 0, armor: 0 }
+  const level = state.upgrades[id]
+  if (level >= def.maxLevel) return false
+  const cost = upgradeCost(state, id)
+  if (state.echoCoins < cost) return false
+  state.echoCoins -= cost
+  state.upgrades[id] = level + 1
+  if (id === 'echoFrequency') state.sentry.echoFrequency = 1 + (level + 1) * def.perLevel
+  else if (id === 'pulsePower') state.sentry.pulsePower = 1 + (level + 1) * def.perLevel
+  else if (id === 'armor') state.sentry.armor = level + 1
+  return true
 }
