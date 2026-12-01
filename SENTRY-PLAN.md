@@ -35,7 +35,7 @@ Core logic (EchoForgeEngine: state, tick, pulse, upgrades, save/load) is a frame
 - [x] 5. Add idle progression: offline earnings, echo-coins, loot drops, auto-echo mode
 - [x] 6. Add gear/upgrades: echo frequency, pulse power, armor; shop with escalating costs
 - [x] 7. Add procedural cavern generation with escalating hazards and seeded layouts
-- [ ] 8. Add localStorage save/load plus export/import of save data
+- [x] 8. Add localStorage save/load plus export/import of save data
 - [ ] 9. Build canvas UI: cavern view, sonar rings, waveform, HP/energy bars, upgrade panel
 - [ ] 10. Wire Web Audio API: pulse tones, hazard warnings, loot chimes (mute toggle)
 - [ ] 11. Add offline progress calculation on load (elapsed time -> coins/loot)

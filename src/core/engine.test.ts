@@ -271,3 +271,47 @@ describe('cavern generation (step 7)', () => {
     expect(isSafeZone(c, spot.x, spot.y)).toBe(true)
   })
 })
+
+describe('save/load', () => {
+  it('export/import round-trips state', async () => {
+    const { exportSave, importSave } = await import('./save')
+    const s = createGame('save-test')
+    tick(s, 5); pulse(s); buyUpgrade(s, 'armor')
+    const json = exportSave(s, 1234)
+    const { state, savedAt } = importSave(json)
+    expect(savedAt).toBe(1234)
+    expect(state.seed).toBe('save-test')
+    expect(state.time).toBe(s.time)
+    expect(state.echoCoins).toBe(s.echoCoins)
+    expect(state.upgrades.armor).toBe(s.upgrades.armor)
+  })
+  it('imports legacy bare GameState', async () => {
+    const { importSave } = await import('./save')
+    const s = createGame('legacy')
+    const { state, savedAt } = importSave(JSON.stringify(s))
+    expect(savedAt).toBeNull()
+    expect(state.seed).toBe('legacy')
+  })
+  it('rejects invalid saves', async () => {
+    const { importSave } = await import('./save')
+    expect(() => importSave('not json')).toThrow()
+    expect(() => importSave('{}')).toThrow()
+  })
+  it('storage round-trip via StorageLike', async () => {
+    const { saveToStorage, loadFromStorage, clearStorage } = await import('./save')
+    const mem = new Map<string, string>()
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v) }, removeItem: (k: string) => { mem.delete(k) } }
+    const s = createGame('storage-test')
+    saveToStorage(storage, s, 'k', 999)
+    const loaded = loadFromStorage(storage, 'k')
+    expect(loaded?.state.seed).toBe('storage-test')
+    expect(loaded?.savedAt).toBe(999)
+    clearStorage(storage, 'k')
+    expect(loadFromStorage(storage, 'k')).toBeNull()
+  })
+  it('loadFromStorage returns null on corrupt data', async () => {
+    const { loadFromStorage } = await import('./save')
+    const storage = { getItem: () => '{"version":99}', setItem: () => {}, removeItem: () => {} }
+    expect(loadFromStorage(storage, 'k')).toBeNull()
+  })
+})
