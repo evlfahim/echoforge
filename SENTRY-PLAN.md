@@ -39,4 +39,4 @@ Core logic (EchoForgeEngine: state, tick, pulse, upgrades, save/load) is a frame
 - [x] 9. Build canvas UI: cavern view, sonar rings, waveform, HP/energy bars, upgrade panel
 - [x] 10. Wire Web Audio API: pulse tones, hazard warnings, loot chimes (mute toggle)
 - [x] 11. Add offline progress calculation on load (elapsed time -> coins/loot)
-- [ ] 12. Write README: how to run, how to test, how to turn the core into a plugin
+- [x] 12. Write README: how to run, how to test, how to turn the core into a plugin
