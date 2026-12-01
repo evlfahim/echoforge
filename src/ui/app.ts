@@ -6,6 +6,7 @@ import {
 } from '../core/engine'
 import { exportSave, importSave, saveToStorage, loadFromStorage } from '../core/save'
 import { CavernRenderer } from './renderer'
+import { AudioDriver } from './audio'
 
 const SAVE_KEY = 'echoforge-save'
 
@@ -17,6 +18,10 @@ export class EchoForgeUI {
   private lastTs = 0
   private lastSave = 0
   private root: HTMLElement
+  private audio = new AudioDriver()
+  private lastHazardKind = 'none'
+  private lastLoot = 0
+  private lastDeaths = 0
 
   // DOM refs
   private hpBar!: HTMLDivElement
@@ -32,6 +37,7 @@ export class EchoForgeUI {
   private upgradeList!: HTMLDivElement
   private autoBtn!: HTMLButtonElement
   private pulseBtn!: HTMLButtonElement
+  private muteBtn!: HTMLButtonElement
 
   constructor(root: HTMLElement, seed: string | number = 'echoforge') {
     this.root = root
@@ -89,6 +95,7 @@ export class EchoForgeUI {
             <div class="ef-controls">
               <button id="ef-pulse" class="ef-btn primary">Pulse (12 EN)</button>
               <button id="ef-auto" class="ef-btn">Auto-echo: OFF</button>
+              <button id="ef-mute" class="ef-btn">Sound: ON</button>
             </div>
             <div class="ef-hint" id="ef-hint">Click/drag on the cavern to move the sentry.</div>
             <div class="ef-upgrades">
@@ -117,6 +124,7 @@ export class EchoForgeUI {
     this.upgradeList = this.root.querySelector('#ef-upgrade-list') as HTMLDivElement
     this.autoBtn = this.root.querySelector('#ef-auto') as HTMLButtonElement
     this.pulseBtn = this.root.querySelector('#ef-pulse') as HTMLButtonElement
+    this.muteBtn = this.root.querySelector('#ef-mute') as HTMLButtonElement
 
     this.pulseBtn.addEventListener('click', () => this.doPulse())
     this.autoBtn.addEventListener('click', () => {
@@ -126,6 +134,14 @@ export class EchoForgeUI {
     })
     this.autoBtn.textContent = `Auto-echo: ${this.state.autoEcho ? 'ON' : 'OFF'}`
     this.autoBtn.classList.toggle('active', this.state.autoEcho)
+
+    this.muteBtn.addEventListener('click', () => {
+      this.audio.setMuted(!this.audio.muted)
+      this.muteBtn.textContent = `Sound: ${this.audio.muted ? 'OFF' : 'ON'}`
+      this.muteBtn.classList.toggle('active', !this.audio.muted)
+    })
+    this.muteBtn.textContent = 'Sound: ON'
+    this.muteBtn.classList.add('active')
 
     this.root.querySelector('#ef-export')!.addEventListener('click', () => {
       const data = exportSave(this.state)
@@ -181,6 +197,7 @@ export class EchoForgeUI {
   private doPulse() {
     const result = pulse(this.state)
     if (result.cost > 0) {
+      this.audio.pulse(this.state.sentry.pulsePower)
       this.renderer.addPulse(this.state.sentryPos.x, this.state.sentryPos.y, result.radius)
       if (result.revealed > 0) this.showToast(`Revealed ${result.revealed} zone${result.revealed > 1 ? 's' : ''}!`)
     } else {
@@ -205,6 +222,7 @@ export class EchoForgeUI {
     this.lastTs = ts
     tick(this.state, dt)
     autoEchoTick(this.state)
+    this.checkSoundEvents()
     this.renderer.render(this.state, dt)
     this.updateHud()
     this.lastSave += dt
@@ -213,6 +231,18 @@ export class EchoForgeUI {
       saveToStorage(localStorage, this.state, SAVE_KEY)
     }
     this.raf = requestAnimationFrame(this.loop)
+  }
+
+  private checkSoundEvents() {
+    const s = this.state
+    const { heat, pressure } = this.hazards()
+    const kind = heat > 0 && pressure > 0 ? 'both' : heat > 0 ? 'heat' : pressure > 0 ? 'pressure' : 'none'
+    if (kind !== 'none' && kind !== this.lastHazardKind) this.audio.hazardWarning(kind as 'heat' | 'pressure' | 'both')
+    this.lastHazardKind = kind
+    if (s.loot > this.lastLoot) this.audio.loot()
+    this.lastLoot = s.loot
+    if (s.deaths > this.lastDeaths) this.audio.death()
+    this.lastDeaths = s.deaths
   }
 
   private updateHud() {
@@ -257,7 +287,7 @@ export class EchoForgeUI {
         <button class="ef-btn small" ${maxed || s.echoCoins < cost ? 'disabled' : ''}>${maxed ? '—' : `${cost}c`}</button>`
       const btn = row.querySelector('button')!
       btn.addEventListener('click', () => {
-        if (buyUpgrade(s, def.id as UpgradeId)) this.showToast(`${def.name} → Lv ${s.upgrades[def.id]}`)
+        if (buyUpgrade(s, def.id as UpgradeId)) { this.audio.upgrade(); this.showToast(`${def.name} → Lv ${s.upgrades[def.id]}`) }
       })
       this.upgradeList.appendChild(row)
     }
