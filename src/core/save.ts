@@ -27,7 +27,7 @@ export function importSave(json: string): { state: GameState; savedAt: number | 
   // Accept both the envelope format and a bare GameState (legacy)
   if ('state' in parsed && parsed.state) {
     const env = parsed as SaveEnvelope
-    if (typeof env.version !== 'number' || env.version > SAVE_VERSION) throw new Error('Unsupported save version')
+    if (typeof env.version !== 'number' || !Number.isInteger(env.version) || env.version < 1 || env.version > SAVE_VERSION) throw new Error('Unsupported save version')
     const state = deserialize(JSON.stringify(env.state))
     return { state, savedAt: typeof env.savedAt === 'number' ? env.savedAt : null }
   }

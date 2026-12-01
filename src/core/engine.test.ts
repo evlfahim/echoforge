@@ -353,3 +353,49 @@ describe('manual pulse cooldown', () => {
     expect(r3.reason).toBe('ok')
   })
 })
+
+describe('deserialize validation', () => {
+  it('falls back for malformed sentry stats', () => {
+    const s = createGame('test')
+    const j = JSON.parse(serialize(s))
+    j.sentry = { hp: NaN, maxHp: -5, energy: 99999, maxEnergy: 100, armor: -2, echoFrequency: 0, pulsePower: 'x' }
+    const d = deserialize(JSON.stringify(j))
+    expect(d.sentry.maxHp).toBe(1)
+    expect(d.sentry.energy).toBeLessThanOrEqual(d.sentry.maxEnergy)
+    expect(d.sentry.armor).toBe(0)
+    expect(d.sentry.echoFrequency).toBeGreaterThanOrEqual(0.1)
+    expect(d.sentry.pulsePower).toBe(1)
+  })
+  it('clamps sentryPos and filters bad zones', () => {
+    const s = createGame('test')
+    const j = JSON.parse(serialize(s))
+    j.sentryPos = { x: 5, y: -1 }
+    j.cavern.zones = [{ id: 0, type: 'heat', x: 2, y: 0.5, radius: 0.2, intensity: 3 }, { id: 1, type: 'bogus', x: 0.5, y: 0.5, radius: 0.1, intensity: 0.5 }, null]
+    const d = deserialize(JSON.stringify(j))
+    expect(d.sentryPos).toEqual({ x: 1, y: 0 })
+    expect(d.cavern.zones).toHaveLength(2)
+    expect(d.cavern.zones[0].x).toBe(1)
+    expect(d.cavern.zones[0].intensity).toBe(1)
+    expect(d.cavern.zones[1].type).toBe('heat')
+  })
+  it('rejects missing cavern', () => {
+    const s = createGame('test')
+    const j = JSON.parse(serialize(s))
+    delete j.cavern
+    expect(() => deserialize(JSON.stringify(j))).toThrow()
+  })
+  it('rejects non-object input', () => {
+    expect(() => deserialize('42')).toThrow()
+  })
+  it('backfills scalars and upgrades', () => {
+    const s = createGame('test')
+    const j = JSON.parse(serialize(s))
+    j.time = -5; j.echoCoins = 'x'; j.loot = 2.7; j.upgrades = { armor: 'x' }
+    const d = deserialize(JSON.stringify(j))
+    expect(d.time).toBe(0)
+    expect(d.echoCoins).toBe(0)
+    expect(d.loot).toBe(2)
+    expect(d.upgrades.armor).toBe(0)
+    expect(d.upgrades.echoFrequency).toBe(0)
+  })
+})

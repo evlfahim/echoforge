@@ -178,17 +178,74 @@ export function serialize(state: GameState): string {
 
 export function deserialize(json: string): GameState {
   const s = JSON.parse(json) as GameState
-  if (!s || typeof s !== 'object' || !s.sentry || !s.cavern) throw new Error('Invalid save')
-  if (!Array.isArray(s.revealedZones)) s.revealedZones = []
-  if (typeof s.invulnerableUntil !== 'number') s.invulnerableUntil = 0
-  if (typeof s.lastDamage !== 'number') s.lastDamage = 0
-  if (s.lastDamageSource !== 'heat' && s.lastDamageSource !== 'pressure' && s.lastDamageSource !== 'none') s.lastDamageSource = 'none'
-  if (typeof s.totalDamage !== 'number') s.totalDamage = 0
-  if (typeof s.respawns !== 'number') s.respawns = s.deaths
-  if (typeof s.cavern.hazardLevel !== 'number') s.cavern.hazardLevel = Math.min(1, 0.15 + s.depth * 0.09)
-  if (!s.upgrades || typeof s.upgrades !== 'object') s.upgrades = { echoFrequency: 0, pulsePower: 0, armor: 0 }
-  for (const id of ['echoFrequency','pulsePower','armor'] as UpgradeId[]) {
-    if (typeof s.upgrades[id] !== 'number') s.upgrades[id] = 0
+  if (!s || typeof s !== 'object') throw new Error('Invalid save')
+  const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+  const pos = (v: unknown, fallback: number): number => {
+    const n = num(v, fallback)
+    return Math.max(0, Math.min(1, n))
+  }
+  // sentry stats
+  const def = createGame(1).sentry
+  const rawSentry = (s.sentry && typeof s.sentry === 'object') ? (s.sentry as Partial<SentryStats>) : {}
+  s.sentry = {
+    hp: num(rawSentry.hp, def.hp),
+    maxHp: Math.max(1, num(rawSentry.maxHp, def.maxHp)),
+    energy: num(rawSentry.energy, def.energy),
+    maxEnergy: Math.max(1, num(rawSentry.maxEnergy, def.maxEnergy)),
+    armor: Math.max(0, num(rawSentry.armor, 0)),
+    echoFrequency: Math.max(0.1, num(rawSentry.echoFrequency, 1)),
+    pulsePower: Math.max(0, num(rawSentry.pulsePower, 1)),
+  }
+  s.sentry.hp = Math.min(s.sentry.hp, s.sentry.maxHp)
+  s.sentry.energy = Math.min(s.sentry.energy, s.sentry.maxEnergy)
+  // sentry pos
+  const rawPos = (s.sentryPos && typeof s.sentryPos === 'object') ? (s.sentryPos as { x?: unknown; y?: unknown }) : { x: 0.5, y: 0.5 }
+  s.sentryPos = { x: pos(rawPos.x, 0.5), y: pos(rawPos.y, 0.5) }
+  // cavern
+  const rawCavern = (s.cavern && typeof s.cavern === 'object') ? (s.cavern as Partial<Cavern>) : null
+  if (!rawCavern) throw new Error('Invalid save: missing cavern')
+  const depth = Math.max(1, Math.floor(num(s.depth, 1)))
+  s.depth = depth
+  const rawZones = Array.isArray(rawCavern.zones) ? rawCavern.zones : []
+  const zones = rawZones
+    .filter(z => z && typeof z === 'object')
+    .map((z: any, i: number) => ({
+      id: num(z.id, i),
+      type: z.type === 'heat' || z.type === 'pressure' ? z.type : 'heat' as const,
+      x: pos(z.x, 0.5),
+      y: pos(z.y, 0.5),
+      radius: Math.max(0.01, Math.min(0.5, num(z.radius, 0.1))),
+      intensity: Math.max(0, Math.min(1, num(z.intensity, 0.5))),
+    }))
+  s.cavern = {
+    seed: rawCavern.seed ?? s.seed ?? 1,
+    depth: Math.max(1, Math.floor(num(rawCavern.depth, depth))),
+    width: num(rawCavern.width, 100),
+    height: num(rawCavern.height, 100),
+    zones,
+    hazardLevel: Math.max(0, Math.min(1, num(rawCavern.hazardLevel, Math.min(1, 0.15 + depth * 0.09)))),
+  }
+  // scalars
+  s.seed = s.seed ?? 1
+  s.time = Math.max(0, num(s.time, 0))
+  s.echoCoins = Math.max(0, num(s.echoCoins, 0))
+  s.loot = Math.max(0, Math.floor(num(s.loot, 0)))
+  s.pulsesFired = Math.max(0, Math.floor(num(s.pulsesFired, 0)))
+  s.deaths = Math.max(0, Math.floor(num(s.deaths, 0)))
+  s.autoEcho = s.autoEcho === true
+  s.lastPulseAt = num(s.lastPulseAt, -999)
+  s.revealedZones = Array.isArray(s.revealedZones) ? s.revealedZones.filter(id => typeof id === 'number' && Number.isFinite(id)) : []
+  s.invulnerableUntil = Math.max(0, num(s.invulnerableUntil, 0))
+  s.lastDamage = Math.max(0, num(s.lastDamage, 0))
+  s.lastDamageSource = s.lastDamageSource === 'heat' || s.lastDamageSource === 'pressure' ? s.lastDamageSource : 'none'
+  s.totalDamage = Math.max(0, num(s.totalDamage, 0))
+  s.respawns = Math.max(0, Math.floor(num(s.respawns, s.deaths)))
+  // upgrades
+  const rawUp = (s.upgrades && typeof s.upgrades === 'object') ? (s.upgrades as Partial<Record<UpgradeId, unknown>>) : {}
+  s.upgrades = {
+    echoFrequency: Math.max(0, Math.floor(num(rawUp.echoFrequency, 0))),
+    pulsePower: Math.max(0, Math.floor(num(rawUp.pulsePower, 0))),
+    armor: Math.max(0, Math.floor(num(rawUp.armor, 0))),
   }
   return s
 }
