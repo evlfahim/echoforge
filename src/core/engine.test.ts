@@ -113,3 +113,61 @@ describe('pulse mechanic', () => {
     expect(s.revealedZones).toEqual([])
   })
 })
+
+describe('survival loop', () => {
+  it('tracks lastDamage and source', () => {
+    const s = createGame('test')
+    const z = s.cavern.zones[0]
+    s.sentryPos = { x: z.x, y: z.y }
+    tick(s, 0.5)
+    expect(s.lastDamage).toBeGreaterThan(0)
+    expect(['heat', 'pressure']).toContain(s.lastDamageSource)
+    expect(s.totalDamage).toBeGreaterThan(0)
+  })
+  it('invulnerability after respawn prevents damage', () => {
+    const s = createGame('test')
+    s.sentry.hp = 0.01
+    const z = s.cavern.zones[0]
+    s.sentryPos = { x: z.x, y: z.y }
+    tick(s, 10) // death + respawn
+    expect(s.respawns).toBe(1)
+    const hp = s.sentry.hp
+    tick(s, 0.5)
+    expect(s.sentry.hp).toBe(hp) // invulnerable
+  })
+  it('safe zones regen HP', () => {
+    const s = createGame('test')
+    // find a spot with no zones
+    let x = 0.5, y = 0.5
+    outer: for (let i = 0; i < 100; i++) {
+      for (let j = 0; j < 100; j++) {
+        const px = i / 100, py = j / 100
+        const h = hazardAt(s.cavern, px, py)
+        if (h.heat === 0 && h.pressure === 0) { x = px; y = py; break outer }
+      }
+    }
+    s.sentryPos = { x, y }
+    s.sentry.hp = 50
+    tick(s, 1)
+    expect(s.sentry.hp).toBeGreaterThan(50)
+  })
+  it('armor reduces damage', () => {
+    const s = createGame('test')
+    const z = s.cavern.zones[0]
+    s.sentryPos = { x: z.x, y: z.y }
+    const s2 = createGame('test')
+    s2.sentryPos = { x: z.x, y: z.y }
+    s2.sentry.armor = 10
+    tick(s, 1); tick(s2, 1)
+    expect(s2.sentry.hp).toBeGreaterThan(s.sentry.hp)
+  })
+  it('deserialize backfills survival fields', () => {
+    const s = createGame('test')
+    const j = JSON.parse(serialize(s))
+    delete j.invulnerableUntil; delete j.totalDamage; delete j.respawns
+    const s2 = deserialize(JSON.stringify(j))
+    expect(s2.invulnerableUntil).toBe(0)
+    expect(s2.totalDamage).toBe(0)
+    expect(s2.respawns).toBe(s2.deaths)
+  })
+})
