@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createGame, tick, pulse, autoEchoTick, moveSentry, serialize, deserialize } from './engine'
+import { createGame, tick, pulse, autoEchoTick, moveSentry, serialize, deserialize, setAutoEcho, applyOfflineProgress } from './engine'
 import { generateCavern, hazardAt } from './cavern'
 import { makeRng, hashSeed } from './rng'
 
@@ -169,5 +169,34 @@ describe('survival loop', () => {
     expect(s2.invulnerableUntil).toBe(0)
     expect(s2.totalDamage).toBe(0)
     expect(s2.respawns).toBe(s2.deaths)
+  })
+})
+
+describe('idle progression', () => {
+  it('offline progress grants coins and loot', () => {
+    const s = createGame('test')
+    const before = s.echoCoins
+    const r = applyOfflineProgress(s, 120)
+    expect(r.coins).toBeGreaterThan(0)
+    expect(r.loot).toBeGreaterThan(0)
+    expect(s.echoCoins).toBe(before + r.coins)
+    expect(s.time).toBe(120)
+  })
+  it('offline progress zero for zero elapsed', () => {
+    const s = createGame('test')
+    expect(applyOfflineProgress(s, 0)).toEqual({ seconds: 0, coins: 0, loot: 0 })
+  })
+  it('setAutoEcho toggles', () => {
+    const s = createGame('test')
+    setAutoEcho(s, true)
+    expect(s.autoEcho).toBe(true)
+    setAutoEcho(s, false)
+    expect(s.autoEcho).toBe(false)
+  })
+  it('pulse grants coins', () => {
+    const s = createGame('test')
+    const c0 = s.echoCoins
+    pulse(s)
+    expect(s.echoCoins).toBeGreaterThan(c0)
   })
 })

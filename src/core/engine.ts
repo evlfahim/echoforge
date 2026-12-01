@@ -145,6 +145,8 @@ export function pulse(state: GameState): PulseResult {
   }
   // small coin trickle per pulse
   state.echoCoins += 1 * state.sentry.pulsePower
+  // loot drop every 12th pulse (deterministic)
+  if (state.pulsesFired % 12 === 0) state.loot += 1
   return { heat, pressure, revealed: newly, zones, radius, cost }
 }
 
@@ -177,4 +179,29 @@ export function deserialize(json: string): GameState {
   if (typeof s.totalDamage !== 'number') s.totalDamage = 0
   if (typeof s.respawns !== 'number') s.respawns = s.deaths
   return s
+}
+
+export function setAutoEcho(state: GameState, on: boolean): void {
+  state.autoEcho = on
+}
+
+export interface OfflineSummary {
+  seconds: number
+  coins: number
+  loot: number
+}
+
+export function offlineCoinRate(state: GameState): number {
+  // coins per second while away, scales with depth
+  return 0.5 * (1 + (state.depth - 1) * 0.25)
+}
+
+export function applyOfflineProgress(state: GameState, elapsed: number): OfflineSummary {
+  if (elapsed <= 0) return { seconds: 0, coins: 0, loot: 0 }
+  const coins = Math.floor(elapsed * offlineCoinRate(state))
+  const loot = Math.floor(elapsed / 60)
+  state.echoCoins += coins
+  state.loot += loot
+  state.time += elapsed
+  return { seconds: elapsed, coins, loot }
 }

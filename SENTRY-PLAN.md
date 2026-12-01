@@ -32,7 +32,7 @@ Core logic (EchoForgeEngine: state, tick, pulse, upgrades, save/load) is a frame
 - [x] 2. Implement core engine module: cavern state, heat/pressure fields, sentry stats, seeded RNG
 - [x] 3. Add echo pulse mechanic: pulse reveals zones, costs energy, returns heat/pressure readings
 - [x] 4. Add survival loop: tick-based damage from heat/pressure, sentry HP, death/respawn
-- [ ] 5. Add idle progression: offline earnings, echo-coins, loot drops, auto-echo mode
+- [x] 5. Add idle progression: offline earnings, echo-coins, loot drops, auto-echo mode
 - [ ] 6. Add gear/upgrades: echo frequency, pulse power, armor; shop with escalating costs
 - [ ] 7. Add procedural cavern generation with escalating hazards and seeded layouts
 - [ ] 8. Add localStorage save/load plus export/import of save data
