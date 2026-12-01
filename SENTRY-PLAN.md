@@ -28,7 +28,7 @@ Plain TypeScript + Vite + Canvas/Web Audio API, no paid services, runs fully off
 Core logic (EchoForgeEngine: state, tick, pulse, upgrades, save/load) is a framework-agnostic TS module with zero DOM/audio imports; the browser UI is a thin shell over it. To wrap as a plugin: expose the engine via a small adapter (e.g. a Web Component or a Node/CLI entry) that imports the core and wires in a renderer and audio driver.
 
 ## Steps
-- [ ] 1. Scaffold Vite + TypeScript project with Vitest; add npm scripts for dev, build, test
+- [x] 1. Scaffold Vite + TypeScript project with Vitest; add npm scripts for dev, build, test
 - [ ] 2. Implement core engine module: cavern state, heat/pressure fields, sentry stats, seeded RNG
 - [ ] 3. Add echo pulse mechanic: pulse reveals zones, costs energy, returns heat/pressure readings
 - [ ] 4. Add survival loop: tick-based damage from heat/pressure, sentry HP, death/respawn
